@@ -1,0 +1,62 @@
+[
+  {
+    "file": "dataset/uji_1_kombinasi_dasar.png",
+    "ground_truth": {
+      "lingkaran": 1,
+      "segitiga": 3,
+      "kotak": 2,
+      "bintang": 1,
+      "segienam": 0
+    }
+  },
+  {
+    "file": "dataset/uji_2_lengkap_rotasi.png",
+    "ground_truth": {
+      "lingkaran": 2,
+      "segitiga": 1,
+      "kotak": 2,
+      "bintang": 2,
+      "segienam": 2
+    }
+  },
+  {
+    "file": "dataset/uji_3_segienam_vs_lingkaran.png",
+    "ground_truth": {
+      "lingkaran": 3,
+      "segitiga": 0,
+      "kotak": 0,
+      "bintang": 0,
+      "segienam": 3
+    }
+  },
+  {
+    "file": "dataset/uji_4_format_bmp.bmp",
+    "ground_truth": {
+      "lingkaran": 1,
+      "segitiga": 2,
+      "kotak": 2,
+      "bintang": 2,
+      "segienam": 1
+    }
+  },
+  {
+    "file": "dataset/uji_5_kompresi_jpg.jpg",
+    "ground_truth": {
+      "lingkaran": 2,
+      "segitiga": 1,
+      "kotak": 1,
+      "bintang": 1,
+      "segienam": 1
+    }
+  },
+  {
+    "file": "dataset/uji_6_padat_12_objek.png",
+    "ground_truth": {
+      "lingkaran": 2,
+      "segitiga": 3,
+      "kotak": 2,
+      "bintang": 2,
+      "segienam": 3
+    }
+  }
+]
