@@ -52,6 +52,7 @@ class ShapeFeatures:
     rectangularity: float
     circle_fill_ratio: float
     triangle_fill_ratio: float
+    significant_defects: int
     centroid: Tuple[int, int]
     bbox: Tuple[int, int, int, int]
 
@@ -80,6 +81,12 @@ def load_binary_image(image_path: str, threshold: int = 127) -> Tuple[np.ndarray
         raise ValueError(f"Gagal membaca file citra (format tidak valid): {image_path}")
 
     _, binary = cv2.threshold(gray, threshold, 255, cv2.THRESH_BINARY)
+
+    # Auto-invert jika mayoritas tepi kanvas berwarna putih (background putih, objek hitam)
+    border_pixels = np.concatenate([binary[0, :], binary[-1, :], binary[:, 0], binary[:, -1]])
+    if np.mean(border_pixels == 255) > 0.75:
+        binary = cv2.bitwise_not(binary)
+
     return gray, binary
 
 
@@ -120,6 +127,22 @@ def extract_features(contour: np.ndarray) -> Optional[ShapeFeatures]:
     tri_area, _ = cv2.minEnclosingTriangle(contour.astype(np.float32))
     triangle_fill_ratio = area / float(tri_area) if tri_area > 0.0 else 0.0
 
+    # Jumlah lekukan konveks yang signifikan (untuk membedakan bintang tumpul)
+    significant_defects = 0
+    if len(contour) >= 4:
+        try:
+            hull_idx = cv2.convexHull(contour, returnPoints=False)
+            if hull_idx is not None and len(hull_idx) >= 3:
+                defects = cv2.convexityDefects(contour, hull_idx)
+                if defects is not None:
+                    min_depth = max(2.5, 0.045 * radius)
+                    for _, _, _, d in defects.reshape(-1, 4):
+                        depth_px = float(d) / 256.0
+                        if depth_px > min_depth:
+                            significant_defects += 1
+        except cv2.error:
+            significant_defects = 0
+
     # Centroid (menggunakan momen citra) dan bounding box tegak
     moments = cv2.moments(contour)
     x, y, bw, bh = cv2.boundingRect(contour)
@@ -141,6 +164,7 @@ def extract_features(contour: np.ndarray) -> Optional[ShapeFeatures]:
         rectangularity=rectangularity,
         circle_fill_ratio=circle_fill_ratio,
         triangle_fill_ratio=triangle_fill_ratio,
+        significant_defects=significant_defects,
         centroid=(cx, cy),
         bbox=(x, y, bw, bh),
     )
@@ -160,8 +184,8 @@ def classify_shape(features: ShapeFeatures) -> str:
     t_fill = features.triangle_fill_ratio
     ar = features.aspect_ratio
 
-    # 1. Bintang: objek non-konveks dengan soliditas rendah dan kebulatan rendah
-    if sol < 0.82 and (v_fine >= 7 or circ < 0.65):
+    # 1. Bintang: objek non-konveks (soliditas rendah atau memiliki lekukan dalam signifikan)
+    if (sol < 0.82 and (v_fine >= 7 or circ < 0.65)) or (features.significant_defects >= 4 and sol < 0.95):
         return "bintang"
 
     # 2. Segitiga: memiliki 3 titik sudut atau rasio pengisian segitiga sangat tinggi
@@ -185,7 +209,7 @@ def classify_shape(features: ShapeFeatures) -> str:
         return "kotak"
     if t_fill >= 0.82 and sol >= 0.85 and circ < 0.72:
         return "segitiga"
-    if v_coarse in (5, 6, 7) and c_fill < 0.88 and sol >= 0.85:
+    if v_coarse == 6 and c_fill < 0.88 and sol >= 0.94:
         return "segienam"
     if circ >= 0.78 and c_fill >= 0.84 and ar <= 1.30:
         return "lingkaran"
@@ -195,7 +219,7 @@ def classify_shape(features: ShapeFeatures) -> str:
 
 def detect_shapes(
     binary_image: np.ndarray,
-    min_area: float = 80.0,
+    min_area: float = 35.0,
 ) -> Tuple[Dict[str, int], List[DetectedShape]]:
     """
     Mendeteksi, mengklasifikasikan, dan menghitung semua objek pada citra biner.
@@ -296,8 +320,8 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser.add_argument(
         "--min-area",
         type=float,
-        default=80.0,
-        help="Luas kontur minimum (piksel) untuk dianggap sebagai objek (default: 80).",
+        default=35.0,
+        help="Luas kontur minimum (piksel) untuk dianggap sebagai objek (default: 35).",
     )
     parser.add_argument(
         "--threshold",

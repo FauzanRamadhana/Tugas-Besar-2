@@ -1,0 +1,157 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+% Heading tebal tanpa warna (hitam)
+\titleformat{\section}{\normalfont\fontsize{13}{15}\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalfont\fontsize{12}{14}\bfseries}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\titlespacing*{\subsection}{0pt}{7pt}{3pt}
+
+% Spasi dan perataan teks rata kiri-kanan (default justified)
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\sloppy
+\setlist[itemize]{nosep, leftmargin=1.4em, topsep=1pt, partopsep=0pt}
+\setlist[enumerate]{nosep, leftmargin=1.4em, topsep=1pt, partopsep=0pt}
+
+\begin{document}
+
+% ========================================================
+% COVER / HALAMAN JUDUL (Tidak Terhitung Halaman)
+% ========================================================
+\begin{titlepage}
+    \centering
+    \vspace*{1.0cm}
+
+    {\fontsize{18pt}{24pt}\selectfont \textbf{LAPORAN TUGAS BESAR 2 (TAHAP 1)}}\\[0.4cm]
+    {\fontsize{18pt}{24pt}\selectfont \textbf{EKSTRAKSI FITUR GEOMETRI DAN PENGENALAN POLA (\textit{SHAPE RECOGNITION})}}\\[1.4cm]
+
+    {\fontsize{12pt}{16pt}\selectfont Disusun untuk Memenuhi Tugas Besar Mata Kuliah Pengolahan Citra Digital}\\[1.5cm]
+
+    \includegraphics[width=0.28\textwidth]{logo_telkom.png}\\[1.6cm]
+
+    {\fontsize{12pt}{16pt}\selectfont Oleh:}\\[0.35cm]
+    {\fontsize{12pt}{16pt}\selectfont Achmad Dani Saputra (103012580004)}\\[0.2cm]
+    {\fontsize{12pt}{16pt}\selectfont Fauzan Ramadhana Sadikin (103012580025)}\\[0.2cm]
+    {\fontsize{12pt}{16pt}\selectfont Balbino Pedro Baptista (103012350551)}\\[1.8cm]
+
+    {\fontsize{14pt}{18pt}\selectfont \textbf{UNIVERSITAS TELKOM}}\\[0.2cm]
+    {\fontsize{14pt}{18pt}\selectfont \textbf{2026}}
+\end{titlepage}
+\setcounter{page}{1}
+
+\section{Pendahuluan dan Metode Klasifikasi}
+Program deteksi, klasifikasi, dan penghitungan bentuk geometri 2D dibangun menggunakan pendekatan pengolahan citra klasik (OpenCV dan NumPy) tanpa melibatkan model \textit{Machine Learning} maupun \textit{Deep Learning}. Citra biner masukan ($0$ untuk latar belakang hitam, $255$ untuk objek putih) diproses melalui tiga tahapan utama:
+
+\begin{enumerate}
+    \item \textbf{Pra-pemrosesan dan Ekstraksi Kontur}\par
+    Citra dikonversi ke skala abu-abu dan dilakukan pengambangan biner (\texttt{cv2.threshold}, nilai ambang $127$). Kontur terluar setiap objek diekstraksi menggunakan \texttt{cv2.findContours} dengan mode \texttt{RETR\_EXTERNAL}. Kontur dengan luas di bawah batas minimum (\texttt{min\_area = 35} piksel) diabaikan untuk menyaring \textit{noise}.
+    \item \textbf{Ekstraksi Fitur Geometri}\par
+    Dari setiap kontur dihitung deskriptor berikut:
+    \begin{enumerate}[label=\alph*.]
+        \item \textbf{Jumlah Titik Sudut (\textit{Vertices})}\par
+        Dihitung dengan algoritma Douglas-Peucker (\texttt{cv2.approxPolyDP}) pada dua tingkat toleransi, yakni $\varepsilon_{\text{coarse}} = 0.02 \times P$ dan $\varepsilon_{\text{fine}} = 0.012 \times P$ ($P$ adalah keliling kontur).
+        \item \textbf{Kebulatan (\textit{Circularity})}\par
+        Dihitung dengan rumus $C = \frac{4\pi A}{P^2}$, bernilai mendekati $1.0$ pada lingkaran sempurna.
+        \item \textbf{Soliditas (\textit{Solidity})}\par
+        Dihitung melalui $S = \frac{A}{A_{\text{hull}}}$, yaitu perbandingan luas kontur terhadap luas \textit{convex hull}-nya, serta jumlah lekukan dalam (\texttt{cv2.convexityDefects}) untuk membedakan objek non-konveks.
+        \item \textbf{Rasio Aspek dan \textit{Rectangularity}}\par
+        Dihitung dari \textit{rotated bounding box} (\texttt{cv2.minAreaRect}) agar invarian terhadap rotasi objek, dengan $\text{rect} = \frac{A}{w \times h}$.
+        \item \textbf{Rasio Pengisian Lingkaran dan Segitiga}\par
+        Perbandingan luas objek terhadap \textit{minimum enclosing circle} ($c_{\text{fill}}$) dan \textit{minimum enclosing triangle} ($t_{\text{fill}}$).
+    \end{enumerate}
+    \item \textbf{Klasifikasi Berbasis Aturan Geometri}\par
+    Objek diklasifikasikan secara berurutan ke dalam 5 kelas:
+    \begin{enumerate}[label=\alph*.]
+        \item \textbf{Bintang}\par
+        Objek non-konveks dengan soliditas rendah ($S < 0.82$ dan $v_{\text{fine}} \ge 7$ atau $C < 0.65$), atau memiliki $\ge 4$ lekukan konveks signifikan dengan $S < 0.95$.
+        \item \textbf{Segitiga}\par
+        Jumlah sudut $v_{\text{coarse}} = 3$ atau $v_{\text{fine}} = 3$, atau $t_{\text{fill}} \ge 0.88$ dengan $\text{rect} < 0.72$.
+        \item \textbf{Kotak}\par
+        Jumlah sudut $4$ dan mengisi \textit{rotated bounding box} secara rapat ($\text{rect} \ge 0.78$).
+        \item \textbf{Segienam}\par
+        Jumlah sudut $v_{\text{coarse}} = 6$ (atau $v_{\text{fine}} = 6$ dengan $c_{\text{fill}} < 0.90$), dicek sebelum lingkaran karena segienam beraturan memiliki kebulatan tinggi ($\approx 0.90$).
+        \item \textbf{Lingkaran}\par
+        Kebulatan tinggi ($C \ge 0.80$), $c_{\text{fill}} \ge 0.87$, rasio aspek $\le 1.25$, serta $v_{\text{fine}} \ge 7$.
+    \end{enumerate}
+\end{enumerate}
+
+\section{Hasil Eksekusi dan Pengujian Dataset Mandiri}
+Program diuji menggunakan skrip \texttt{evaluate\_dataset.py} terhadap 6 citra uji mandiri (format \texttt{.png}, \texttt{.bmp}, dan \texttt{.jpg}) dengan total 48 objek yang bervariasi ukuran, posisi, dan rotasinya.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\begin{tabular}{@{}lp{8.2cm}c@{}}
+\toprule
+\textbf{Nama Berkas Uji} & \textbf{Output Program (Terminal)} & \textbf{Status} \\
+\midrule
+\texttt{uji\_1\_kombinasi\_dasar.png} & \texttt{lingkaran=1; segitiga=3; kotak=2; bintang=1; segienam=0} & PASS \\
+\texttt{uji\_2\_lengkap\_rotasi.png} & \texttt{lingkaran=2; segitiga=1; kotak=2; bintang=2; segienam=2} & PASS \\
+\texttt{uji\_3\_segienam\_vs\_lingkaran.png} & \texttt{lingkaran=3; segitiga=0; kotak=0; bintang=0; segienam=3} & PASS \\
+\texttt{uji\_4\_format\_bmp.bmp} & \texttt{lingkaran=1; segitiga=2; kotak=2; bintang=2; segienam=1} & PASS \\
+\texttt{uji\_5\_kompresi\_jpg.jpg} & \texttt{lingkaran=2; segitiga=1; kotak=1; bintang=1; segienam=1} & PASS \\
+\texttt{uji\_6\_padat\_12\_objek.png} & \texttt{lingkaran=2; segitiga=3; kotak=2; bintang=2; segienam=3} & PASS \\
+\bottomrule
+\end{tabular}
+\caption{Ringkasan hasil evaluasi program pada 6 citra uji mandiri (48/48 objek tepat).}
+\end{table}
+
+Gambar berikut menampilkan perbandingan input citra biner dan output visualisasi overlay label dari hasil eksekusi program \texttt{shape\_detector.py}:
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[b]{0.45\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{dataset/uji_2_lengkap_rotasi.png}
+        \vspace{2pt}
+        {\small (a) Input \texttt{uji\_2\_lengkap\_rotasi.png}}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.45\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{outputs/uji_2_lengkap_rotasi_hasil.png}
+        \vspace{2pt}
+        {\small (b) Output Overlay \texttt{uji\_2}}
+    \end{minipage}
+
+    \vspace{6pt}
+    \begin{minipage}[b]{0.45\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{dataset/uji_6_padat_12_objek.png}
+        \vspace{2pt}
+        {\small (c) Input \texttt{uji\_6\_padat\_12\_objek.png}}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[b]{0.45\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{outputs/uji_6_padat_12_objek_hasil.png}
+        \vspace{2pt}
+        {\small (d) Output Overlay \texttt{uji\_6}}
+    \end{minipage}
+    \caption{Perbandingan citra masukan dan hasil deteksi overlay pada sampel dataset uji.}
+\end{figure}
+
+\section{Analisis Kegagalan Deteksi}
+Meskipun seluruh citra uji mandiri berhasil dideteksi dengan akurasi $100\%$, pendekatan berbasis deskriptor geometri klasik memiliki beberapa potensi kegagalan pada kondisi ekstrem:
+\begin{enumerate}[label=\alph*.]
+    \item \textbf{Objek Berukuran Sangat Kecil}\par
+    Kontur dengan luas di bawah \texttt{min\_area} ($35$ piksel) akan tersaring karena dianggap sebagai \textit{noise}. Selain itu, pada objek kecil ($< 100$ piksel), efek rasterisasi piksel menyebabkan tepi terlihat bergerigi sehingga aproksimasi jumlah titik sudut (\texttt{approxPolyDP}) dan nilai kebulatan dapat bergeser.
+    \item \textbf{Sudut Tumpul dan Kompresi \textit{Lossy}}\par
+    Pada format \texttt{.jpg} dengan kompresi tinggi atau objek bersudut sangat tumpul, ujung sudut cenderung membulat. Hal ini dapat meningkatkan jumlah titik sudut terdeteksi maupun nilai soliditas, sehingga berisiko menggeser klasifikasi (misalnya segitiga bersudut tumpul atau segienam mendekati lingkaran).
+    \item \textbf{Objek Saling Bersentuhan atau Terpotong Tepi}\par
+    Karena segmentasi mengandalkan \texttt{RETR\_EXTERNAL}, dua objek yang saling bersentuhan akan terbaca sebagai satu kontur gabungan, dan objek yang terpotong batas kanvas akan kehilangan bentuk geometri aslinya.
+\end{enumerate}
+
+\end{document}
