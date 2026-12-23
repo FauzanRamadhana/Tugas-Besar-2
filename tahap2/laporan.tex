@@ -1,0 +1,150 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+% Heading tebal tanpa warna (hitam) seperti Tahap 1
+\titleformat{\section}{\normalfont\fontsize{13}{15}\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalfont\fontsize{12}{14}\bfseries}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{10pt}{4pt}
+\titlespacing*{\subsection}{0pt}{7pt}{3pt}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt}
+\sloppy
+\setlist[itemize]{nosep, leftmargin=1.4em, topsep=1pt, partopsep=0pt}
+\setlist[enumerate]{nosep, leftmargin=1.4em, topsep=1pt, partopsep=0pt}
+
+\begin{document}
+
+% ========================================================
+% COVER / HALAMAN JUDUL
+% ========================================================
+\begin{titlepage}
+    \centering
+    \vspace*{1.0cm}
+
+    {\fontsize{18pt}{24pt}\selectfont \textbf{LAPORAN TUGAS BESAR 2 (TAHAP 2)}}\\[0.4cm]
+    {\fontsize{18pt}{24pt}\selectfont \textbf{REAL-WORLD OBJECT DETECTION}}\\[1.4cm]
+
+    {\fontsize{12pt}{16pt}\selectfont Disusun untuk Memenuhi Tugas Besar Mata Kuliah Pengolahan Citra Digital}\\[1.5cm]
+
+    \includegraphics[width=0.28\textwidth]{../logo_telkom.png}\\[1.6cm]
+
+    {\fontsize{12pt}{16pt}\selectfont Oleh:}\\[0.35cm]
+    {\fontsize{12pt}{16pt}\selectfont Achmad Dani Saputra (103012580004)}\\[0.2cm]
+    {\fontsize{12pt}{16pt}\selectfont Fauzan Ramadhana Sadikin (103012580025)}\\[0.2cm]
+    {\fontsize{12pt}{16pt}\selectfont Balbino Pedro Baptista (103012350551)}\\[1.8cm]
+
+    {\fontsize{14pt}{18pt}\selectfont \textbf{UNIVERSITAS TELKOM}}\\[0.2cm]
+    {\fontsize{14pt}{18pt}\selectfont \textbf{2026}}
+\end{titlepage}
+\setcounter{page}{1}
+
+\section{Profil Domain dan Kalibrasi Fitur}
+Pada tahap kedua ini, sistem dikembangkan untuk mendeteksi, mengklasifikasikan, dan menghitung objek dunia nyata (\textit{real-world images}) hasil akuisisi kamera ponsel tanpa menggunakan \textit{Machine Learning} maupun \textit{Deep Learning}. Domain yang dipilih adalah \textbf{Alat Tulis Kantor (ATK)} di atas latar kertas HVS putih polos dengan 5 kelas objek: \texttt{pulpen}, \texttt{penghapus}, \texttt{tipex} (\textit{correction tape}), \texttt{gunting}, dan \texttt{lakban} hitam.
+
+Dataset uji mandiri dikumpulkan melalui pengambilan foto kamera sendiri sebanyak 25 citra, terdiri atas 15 citra kalibrasi (3 sampel per kelas) dan 10 citra \textit{testing} (kombinasi 2--5 objek) dengan variasi rotasi bebas, jarak kamera, serta pencahayaan terang hingga redup dan bayangan tipis. Hasil kalibrasi fitur menggunakan skrip \texttt{feature\_profiler.py} dirangkum pada Tabel~\ref{tab:kalibrasi}.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabular}{@{}lcccccl@{}}
+\toprule
+\textbf{Kelas} & \textbf{Aspect Ratio} & \textbf{Circularity} & \textbf{Solidity} & \textbf{Rect} & \textbf{Holes} & \textbf{Ciri Utama Pembeda} \\
+\midrule
+\texttt{pulpen}    & 9.82--16.32 & 0.14--0.23 & 0.89--0.94 & 0.77--0.84 & 0--0 & Sangat memanjang ($\text{AR} \ge 7.0$, $\text{ecc} \ge 0.96$) \\
+\texttt{penghapus} & 2.22--5.11  & 0.42--0.64 & 0.97--0.98 & 0.88--0.93 & 0--0 & Balok persegi panjang padat ($\text{Rect} \ge 0.80$) \\
+\texttt{tipex}     & 1.56--2.02  & 0.62--0.67 & 0.95--0.96 & 0.68--0.69 & 0--0 & Kapsul/oval padat ($\text{Rect} < 0.80$, $\text{AR} < 3.5$) \\
+\texttt{gunting}   & 2.21--2.37  & 0.15--0.23 & 0.42--0.53 & 0.31--0.40 & 2--2 & 2 lubang pegangan, non-konveks ($\text{Sol} < 0.75$) \\
+\texttt{lakban}    & 1.21--1.23  & 0.82--0.84 & 0.49--0.52 & 0.78--0.79 & 1--1 & Bulat ($\text{Circ} \ge 0.60$) dengan 1 lubang tengah \\
+\bottomrule
+\end{tabular}
+\caption{Rentang nilai fitur hasil kalibrasi dari 15 citra kalibrasi.}
+\label{tab:kalibrasi}
+\end{table}
+
+\section{Visualisasi Tahapan Pemrosesan (\textit{Pipeline})}
+Pemrosesan pada \texttt{pipeline.py} dan \texttt{object\_detector.py} dilakukan melalui empat tahapan:
+\begin{enumerate}
+    \item \textbf{Pra-pemrosesan \& Normalisasi Pencahayaan:} Citra di-\textit{resize} (sisi maksimum $1000$ piksel), dikonversi ke \textit{grayscale}, lalu dinormalisasi menggunakan pembagian terhadap estimasi latar \textit{Gaussian blur} skala besar (\texttt{cv2.divide}) untuk meredam pencahayaan tidak merata dan bayangan tipis.
+    \item \textbf{Segmentasi Biner:} Penggabungan hasil \textit{Otsu thresholding} (\texttt{THRESH\_BINARY\_INV}) dengan kanal saturasi HSV ($S > 45$) agar objek berwarna terang tetap tersegmentasi utuh.
+    \item \textbf{Operasi Morfologi Biner:} Operasi \textit{Closing} ($2\times$) dan \textit{Opening} ($1\times$) memakai elemen penstruktur elips $5 \times 5$ untuk menutup celah kilap cahaya dan menghapus derau kecil tanpa menutup lubang objek.
+    \item \textbf{Ekstraksi Fitur \& Klasifikasi \textit{Rule-Based}:} Kontur diekstrak dengan mode \texttt{RETR\_CCOMP} untuk menghitung jumlah lubang (\textit{Euler Number}) beserta deskriptor geometri dan warna.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}[b]{0.31\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{outputs/pipeline_test_09/test_09_1_asli.png}
+        {\scriptsize (a) Citra Asli (\texttt{test\_09.jpg})}
+    \end{minipage}\hfill
+    \begin{minipage}[b]{0.31\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{outputs/pipeline_test_09/test_09_2_normalisasi.png}
+        {\scriptsize (b) Normalisasi Pencahayaan}
+    \end{minipage}\hfill
+    \begin{minipage}[b]{0.31\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{outputs/pipeline_test_09/test_09_3_segmentasi.png}
+        {\scriptsize (c) Segmentasi (Otsu + HSV)}
+    \end{minipage}
+
+    \vspace{5pt}
+    \begin{minipage}[b]{0.38\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{outputs/pipeline_test_09/test_09_4_morfologi.png}
+        {\scriptsize (d) Morfologi Biner ($5\times 5$)}
+    \end{minipage}\hspace{12pt}
+    \begin{minipage}[b]{0.38\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{outputs/pipeline_test_09/test_09_5_hasil_akhir.png}
+        {\scriptsize (e) Hasil Deteksi Akhir}
+    \end{minipage}
+    \caption{Visualisasi bertahap \textit{pipeline} deteksi pada sampel \texttt{test\_09.jpg}.}
+\end{figure}
+
+\section{Evaluasi Akurasi dan Analisis Kegagalan}
+Evaluasi menggunakan skrip \texttt{evaluate\_testing.py} pada seluruh 10 citra \textit{testing} (total 33 objek) mencapai akurasi \textbf{10/10 citra (33/33 objek = 100.0\% tepat)}, sebagaimana dirangkum pada Tabel~\ref{tab:evaluasi}.
+
+\begin{table}[H]
+\centering
+\scriptsize
+\begin{tabular}{@{}llp{7.4cm}c@{}}
+\toprule
+\textbf{Citra Uji} & \textbf{Variasi Kondisi} & \textbf{Output Program (Terminal)} & \textbf{Status} \\
+\midrule
+\texttt{test\_01.jpg} & 2 objek, dekat-sedang, terang & \texttt{pulpen=1; penghapus=1; tipex=0; gunting=0; lakban=0} & PASS \\
+\texttt{test\_02.jpg} & 2 objek, dekat, terang & \texttt{pulpen=0; penghapus=0; tipex=1; gunting=0; lakban=1} & PASS \\
+\texttt{test\_03.jpg} & 2 objek, jauh, agak redup & \texttt{pulpen=1; penghapus=0; tipex=0; gunting=1; lakban=0} & PASS \\
+\texttt{test\_04.jpg} & 3 objek, sedang, bayangan tipis & \texttt{pulpen=0; penghapus=1; tipex=1; gunting=0; lakban=1} & PASS \\
+\texttt{test\_05.jpg} & 3 objek, jauh, terang & \texttt{pulpen=0; penghapus=1; tipex=0; gunting=1; lakban=1} & PASS \\
+\texttt{test\_06.jpg} & 3 objek, sedang, agak redup & \texttt{pulpen=1; penghapus=0; tipex=1; gunting=1; lakban=0} & PASS \\
+\texttt{test\_07.jpg} & 4 objek, jauh, terang & \texttt{pulpen=1; penghapus=1; tipex=1; gunting=0; lakban=1} & PASS \\
+\texttt{test\_08.jpg} & 4 objek, jauh, bayangan tipis & \texttt{pulpen=0; penghapus=1; tipex=1; gunting=1; lakban=1} & PASS \\
+\texttt{test\_09.jpg} & 5 objek, jauh, terang merata & \texttt{pulpen=1; penghapus=1; tipex=1; gunting=1; lakban=1} & PASS \\
+\texttt{test\_10.jpg} & 5 objek, rotasi acak, agak redup & \texttt{pulpen=1; penghapus=1; tipex=1; gunting=1; lakban=1} & PASS \\
+\bottomrule
+\end{tabular}
+\caption{Rekapitulasi hasil deteksi pada 10 citra \textit{testing} dunia nyata (33/33 objek tepat).}
+\label{tab:evaluasi}
+\end{table}
+
+\textbf{Analisis Teknis Penyebab Kegagalan Deteksi (Berdasarkan Eksperimen):}
+\begin{enumerate}[label=\alph*.]
+    \item \textbf{Bayangan Tajam Menempel ke Objek:} Pada percobaan foto awal \texttt{penghapus}, bayangan tangan yang pekat menempel langsung ke objek sehingga \textit{Otsu thresholding} menyatukan bayangan dan penghapus menjadi satu kontur besar (\texttt{AR} turun ke $1.07\text{--}1.30$ dan \texttt{Rect} ke $0.62\text{--}0.68$).
+    \item \textbf{Ukuran \textit{Structuring Element} Morfologi:} Pengujian variasi \texttt{morph\_ksize} pada \texttt{test\_09.jpg} menunjukkan bahwa ukuran terlalu besar ($25 \times 25$) menyebabkan operasi \textit{closing} menutup lubang tengah \texttt{lakban} dan pegangan \texttt{gunting}, sehingga keduanya gagal terdeteksi (\texttt{gunting=0, lakban=0}) dan keliru diklasifikasikan sebagai \texttt{tipex}. Ukuran $15 \times 15$ memunculkan kontur semu tambahan, sedangkan $5 \times 5$ paling optimal.
+    \item \textbf{Material Transparan \& Kilap:} Bodi \texttt{tipex} berplastik transparan abu-abu dapat memunculkan lubang semu dari gulungan pita di dalamnya, yang diatasi dengan mengombinasikan fitur \texttt{AspectRatio} dan \texttt{Rectangularity}.
+\end{enumerate}
+
+\end{document}

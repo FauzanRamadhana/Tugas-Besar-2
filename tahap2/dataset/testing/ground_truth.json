@@ -1,0 +1,42 @@
+[
+  {
+    "file": "dataset/testing/test_01.jpg",
+    "ground_truth": {"pulpen": 1, "penghapus": 1, "tipex": 0, "gunting": 0, "lakban": 0}
+  },
+  {
+    "file": "dataset/testing/test_02.jpg",
+    "ground_truth": {"pulpen": 0, "penghapus": 0, "tipex": 1, "gunting": 0, "lakban": 1}
+  },
+  {
+    "file": "dataset/testing/test_03.jpg",
+    "ground_truth": {"pulpen": 1, "penghapus": 0, "tipex": 0, "gunting": 1, "lakban": 0}
+  },
+  {
+    "file": "dataset/testing/test_04.jpg",
+    "ground_truth": {"pulpen": 0, "penghapus": 1, "tipex": 1, "gunting": 0, "lakban": 1}
+  },
+  {
+    "file": "dataset/testing/test_05.jpg",
+    "ground_truth": {"pulpen": 0, "penghapus": 1, "tipex": 0, "gunting": 1, "lakban": 1}
+  },
+  {
+    "file": "dataset/testing/test_06.jpg",
+    "ground_truth": {"pulpen": 1, "penghapus": 0, "tipex": 1, "gunting": 1, "lakban": 0}
+  },
+  {
+    "file": "dataset/testing/test_07.jpg",
+    "ground_truth": {"pulpen": 1, "penghapus": 1, "tipex": 1, "gunting": 0, "lakban": 1}
+  },
+  {
+    "file": "dataset/testing/test_08.jpg",
+    "ground_truth": {"pulpen": 0, "penghapus": 1, "tipex": 1, "gunting": 1, "lakban": 1}
+  },
+  {
+    "file": "dataset/testing/test_09.jpg",
+    "ground_truth": {"pulpen": 1, "penghapus": 1, "tipex": 1, "gunting": 1, "lakban": 1}
+  },
+  {
+    "file": "dataset/testing/test_10.jpg",
+    "ground_truth": {"pulpen": 1, "penghapus": 1, "tipex": 1, "gunting": 1, "lakban": 1}
+  }
+]
