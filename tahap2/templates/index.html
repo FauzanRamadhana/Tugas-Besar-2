@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ATK Detector</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="bento-shell">
+    <!-- TOP BENTO NAVIGATION BAR -->
+    <header class="bento-topbar">
+      <div class="bento-card brand-card">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <circle cx="17.5" cy="6.5" r="3.5"></circle>
+            <path d="M14 14l7 7"></path>
+            <path d="M21 14l-7 7"></path>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">ATK Detector</span>
+          <span class="meta-text">Real-World Object Detection</span>
+        </div>
+      </div>
+
+      <nav class="bento-card nav-card" aria-label="Navigasi utama">
+        <button type="button" class="nav-pill is-active" data-tab="deteksi">Deteksi</button>
+        <button type="button" class="nav-pill" data-tab="dataset">Dataset Uji</button>
+        <button type="button" class="nav-pill" data-tab="kalibrasi">Kalibrasi</button>
+      </nav>
+    </header>
+
+    <main>
+      <!-- TAB 1: DETEKSI -->
+      <section class="tab-panel is-active" id="tab-deteksi">
+        <div class="detect-bento">
+          <!-- LEFT CARD: INPUT / STAGE PREVIEW -->
+          <div class="bento-card viewer-card">
+            <div class="card-head">
+              <h2 id="viewerTitle">Pratinjau citra</h2>
+              <span class="meta-text" id="activeSourceLabel">Belum ada citra dipilih</span>
+            </div>
+
+            <div class="preview-frame" id="previewFrame">
+              <div class="empty-state" id="emptyPreview">
+                <svg class="empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="3"></rect>
+                  <circle cx="9" cy="9" r="2"></circle>
+                  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path>
+                </svg>
+                <span>Pilih citra uji atau upload foto</span>
+              </div>
+              <div class="skeleton-frame is-hidden" id="previewSkeleton"></div>
+              <img id="mainStageImg" alt="Pratinjau citra" class="is-hidden">
+            </div>
+
+            <!-- Muncul hanya setelah deteksi dijalankan -->
+            <div class="stage-bar is-hidden" id="stageBar">
+              <button type="button" class="stage-pill" data-stage="asli" data-title="1. Citra Asli">Asli</button>
+              <button type="button" class="stage-pill" data-stage="normalisasi" data-title="2. Normalisasi Pencahayaan">Normalisasi</button>
+              <button type="button" class="stage-pill" data-stage="segmentasi" data-title="3. Segmentasi Biner">Segmentasi</button>
+              <button type="button" class="stage-pill" data-stage="morfologi" data-title="4. Morfologi Biner">Morfologi</button>
+              <button type="button" class="stage-pill is-selected" data-stage="hasil" data-title="5. Hasil Deteksi Akhir">Hasil Akhir</button>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: CONTROLS + SUMMARY -->
+          <div class="side-stack">
+            <div class="bento-card control-card">
+              <div class="card-head">
+                <h2>Input dan parameter</h2>
+                <button type="button" class="btn-text" id="btnResetParams">Reset</button>
+              </div>
+
+              <div class="form-stack">
+                <div class="field-block">
+                  <label for="sampleSelect">Pilih dari dataset uji</label>
+                  <select id="sampleSelect">
+                    <option value="">Pilih citra uji...</option>
+                  </select>
+                </div>
+
+                <div class="field-block">
+                  <label>Atau upload foto baru</label>
+                  <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.bmp" hidden>
+                  <button type="button" class="upload-tile" id="btnUpload">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                      <polyline points="17 8 12 3 7 8"></polyline>
+                      <line x1="12" x2="12" y1="3" y2="15"></line>
+                    </svg>
+                    <span id="uploadFileName">Upload foto (.jpg, .png)</span>
+                  </button>
+                </div>
+
+                <div class="param-row">
+                  <div class="field-block">
+                    <label for="morphInput">Kernel morfologi</label>
+                    <select id="morphInput">
+                      <option value="5" selected>5 x 5</option>
+                      <option value="15">15 x 15</option>
+                      <option value="25">25 x 25</option>
+                    </select>
+                  </div>
+
+                  <div class="field-block">
+                    <label for="minAreaInput">Luas minimum</label>
+                    <input type="number" id="minAreaInput" value="1500" min="100" max="50000" step="100">
+                  </div>
+                </div>
+
+                <button type="button" class="btn-maya" id="btnRunDetect" disabled>Jalankan deteksi</button>
+              </div>
+            </div>
+
+            <!-- CARD HASIL RINGKAS (muncul setelah deteksi dijalankan) -->
+            <div class="bento-card result-summary-card is-hidden" id="resultSummaryCard">
+              <div class="card-head">
+                <h2>Ringkasan hasil</h2>
+                <span class="exception-badge is-hidden" id="matchException">Tidak sesuai</span>
+              </div>
+
+              <div class="console-box">
+                <code id="consoleOutput"></code>
+                <button type="button" class="btn-chip" id="btnCopyOutput">Salin</button>
+              </div>
+
+              <div class="counts-grid">
+                <div class="count-tile">
+                  <span class="meta-text">Pulpen</span>
+                  <span class="count-num" id="count-pulpen">0</span>
+                </div>
+                <div class="count-tile">
+                  <span class="meta-text">Penghapus</span>
+                  <span class="count-num" id="count-penghapus">0</span>
+                </div>
+                <div class="count-tile">
+                  <span class="meta-text">Tipe-X</span>
+                  <span class="count-num" id="count-tipex">0</span>
+                </div>
+                <div class="count-tile">
+                  <span class="meta-text">Gunting</span>
+                  <span class="count-num" id="count-gunting">0</span>
+                </div>
+                <div class="count-tile">
+                  <span class="meta-text">Lakban</span>
+                  <span class="count-num" id="count-lakban">0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- DETAIL PIPELINE & TABEL FITUR (muncul hanya setelah deteksi dijalankan) -->
+        <div class="results-lower is-hidden" id="resultsLower">
+          <div class="bento-card pipeline-card">
+            <div class="card-head">
+              <h2>Tahapan pemrosesan</h2>
+              <span class="meta-text">Klik tahap untuk memperbesar</span>
+            </div>
+            <div class="thumb-grid">
+              <button type="button" class="thumb-tile" data-stage="asli" data-title="1. Citra Asli">
+                <div class="thumb-box"><img id="thumb-asli" alt="Citra Asli"></div>
+                <span class="thumb-label">1. Citra Asli</span>
+              </button>
+              <button type="button" class="thumb-tile" data-stage="normalisasi" data-title="2. Normalisasi Pencahayaan">
+                <div class="thumb-box"><img id="thumb-normalisasi" alt="Normalisasi"></div>
+                <span class="thumb-label">2. Normalisasi</span>
+              </button>
+              <button type="button" class="thumb-tile" data-stage="segmentasi" data-title="3. Segmentasi Biner">
+                <div class="thumb-box"><img id="thumb-segmentasi" alt="Segmentasi"></div>
+                <span class="thumb-label">3. Segmentasi</span>
+              </button>
+              <button type="button" class="thumb-tile" data-stage="morfologi" data-title="4. Morfologi Biner">
+                <div class="thumb-box"><img id="thumb-morfologi" alt="Morfologi"></div>
+                <span class="thumb-label">4. Morfologi</span>
+              </button>
+              <button type="button" class="thumb-tile is-selected" data-stage="hasil" data-title="5. Hasil Deteksi Akhir">
+                <div class="thumb-box"><img id="thumb-hasil" alt="Hasil Akhir"></div>
+                <span class="thumb-label">5. Hasil Akhir</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="bento-card table-card">
+            <div class="card-head">
+              <h2>Fitur objek terdeteksi</h2>
+              <span class="meta-text" id="detectedCountLabel">0 objek</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Kelas</th>
+                    <th>Area</th>
+                    <th>Aspect Ratio</th>
+                    <th>Circularity</th>
+                    <th>Solidity</th>
+                    <th>Rectangularity</th>
+                    <th>Holes</th>
+                  </tr>
+                </thead>
+                <tbody id="detectionsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: DATASET UJI -->
+      <section class="tab-panel" id="tab-dataset">
+        <div class="bento-card">
+          <div class="card-head">
+            <div>
+              <h2>Dataset uji mandiri</h2>
+              <span class="meta-text" id="evalSummaryText">10 citra uji siap dipilih atau dievaluasi</span>
+            </div>
+            <button type="button" class="btn-maya btn-inline" id="btnRunEval">Uji semua 10 citra</button>
+          </div>
+
+          <div class="list-skeleton is-hidden" id="evalSkeleton">
+            <div class="sk-row"></div>
+            <div class="sk-row"></div>
+            <div class="sk-row"></div>
+            <div class="sk-row"></div>
+            <div class="sk-row"></div>
+          </div>
+
+          <div class="row-list" id="datasetList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: KALIBRASI -->
+      <section class="tab-panel" id="tab-kalibrasi">
+        <div class="cal-header-card bento-card">
+          <div>
+            <h2>Profil kalibrasi fitur</h2>
+            <span class="meta-text">Rentang fitur dari 15 citra kalibrasi (3 sampel per kelas)</span>
+          </div>
+          <div class="maya-swatch">
+            <span>5 kelas ATK</span>
+          </div>
+        </div>
+
+        <div class="cal-grid" id="calibrationGrid"></div>
+      </section>
+    </main>
+  </div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
