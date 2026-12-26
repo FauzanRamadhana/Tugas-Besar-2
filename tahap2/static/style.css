@@ -78,10 +78,40 @@ body {
 /* Top Bar */
 .bento-topbar {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 16px;
+  grid-template-columns: 1fr auto auto;
+  gap: 14px;
   margin-bottom: 18px;
   align-items: center;
+}
+
+.mode-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 12px;
+}
+
+.mode-pill {
+  background: transparent;
+  border: none;
+  font-family: inherit;
+  font-size: var(--fs-body);
+  font-weight: 600;
+  color: var(--ink-secondary);
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.mode-pill:hover {
+  background: var(--bg-tile);
+  color: var(--ink-primary);
+}
+
+.mode-pill.is-active {
+  background: var(--maya-strong);
+  color: #ffffff;
 }
 
 .brand-card {
@@ -465,7 +495,7 @@ h2 {
 
 .thumb-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(var(--stage-cols, 5), 1fr);
   gap: 12px;
 }
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ATK Detector</title>
+  <title>Demo Tugas Besar 2 - PCD</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -24,15 +24,20 @@
           </svg>
         </div>
         <div class="brand-text">
-          <span class="brand-title">ATK Detector</span>
-          <span class="meta-text">Real-World Object Detection</span>
+          <span class="brand-title" id="brandTitle">ATK Detector</span>
+          <span class="meta-text" id="brandSubtitle">Tahap 2 · Real-World Object Detection</span>
         </div>
+      </div>
+
+      <div class="bento-card mode-card" role="group" aria-label="Pilih tahap demo">
+        <button type="button" class="mode-pill" data-mode="tahap1">Tahap 1</button>
+        <button type="button" class="mode-pill is-active" data-mode="tahap2">Tahap 2</button>
       </div>
 
       <nav class="bento-card nav-card" aria-label="Navigasi utama">
         <button type="button" class="nav-pill is-active" data-tab="deteksi">Deteksi</button>
         <button type="button" class="nav-pill" data-tab="dataset">Dataset Uji</button>
-        <button type="button" class="nav-pill" data-tab="kalibrasi">Kalibrasi</button>
+        <button type="button" class="nav-pill" data-tab="kalibrasi" id="navCalLabel">Kalibrasi</button>
       </nav>
     </header>
 
@@ -61,13 +66,7 @@
             </div>
 
             <!-- Muncul hanya setelah deteksi dijalankan -->
-            <div class="stage-bar is-hidden" id="stageBar">
-              <button type="button" class="stage-pill" data-stage="asli" data-title="1. Citra Asli">Asli</button>
-              <button type="button" class="stage-pill" data-stage="normalisasi" data-title="2. Normalisasi Pencahayaan">Normalisasi</button>
-              <button type="button" class="stage-pill" data-stage="segmentasi" data-title="3. Segmentasi Biner">Segmentasi</button>
-              <button type="button" class="stage-pill" data-stage="morfologi" data-title="4. Morfologi Biner">Morfologi</button>
-              <button type="button" class="stage-pill is-selected" data-stage="hasil" data-title="5. Hasil Deteksi Akhir">Hasil Akhir</button>
-            </div>
+            <div class="stage-bar is-hidden" id="stageBar"></div>
           </div>
 
           <!-- RIGHT COLUMN: CONTROLS + SUMMARY -->
@@ -87,7 +86,7 @@
                 </div>
 
                 <div class="field-block">
-                  <label>Atau upload foto baru</label>
+                  <label>Atau upload gambar baru</label>
                   <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.bmp" hidden>
                   <button type="button" class="upload-tile" id="btnUpload">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -95,11 +94,12 @@
                       <polyline points="17 8 12 3 7 8"></polyline>
                       <line x1="12" x2="12" y1="3" y2="15"></line>
                     </svg>
-                    <span id="uploadFileName">Upload foto (.jpg, .png)</span>
+                    <span id="uploadFileName">Upload gambar (.jpg, .png, .bmp)</span>
                   </button>
                 </div>
 
-                <div class="param-row">
+                <!-- Parameter Tahap 2 -->
+                <div class="param-row" id="paramsTahap2">
                   <div class="field-block">
                     <label for="morphInput">Kernel morfologi</label>
                     <select id="morphInput">
@@ -110,8 +110,21 @@
                   </div>
 
                   <div class="field-block">
-                    <label for="minAreaInput">Luas minimum</label>
-                    <input type="number" id="minAreaInput" value="1500" min="100" max="50000" step="100">
+                    <label for="minAreaT2">Luas minimum</label>
+                    <input type="number" id="minAreaT2" value="1500" min="100" max="50000" step="100">
+                  </div>
+                </div>
+
+                <!-- Parameter Tahap 1 -->
+                <div class="param-row is-hidden" id="paramsTahap1">
+                  <div class="field-block">
+                    <label for="thresholdInput">Threshold biner</label>
+                    <input type="number" id="thresholdInput" value="127" min="0" max="255" step="1">
+                  </div>
+
+                  <div class="field-block">
+                    <label for="minAreaT1">Luas minimum</label>
+                    <input type="number" id="minAreaT1" value="35" min="5" max="10000" step="5">
                   </div>
                 </div>
 
@@ -131,28 +144,7 @@
                 <button type="button" class="btn-chip" id="btnCopyOutput">Salin</button>
               </div>
 
-              <div class="counts-grid">
-                <div class="count-tile">
-                  <span class="meta-text">Pulpen</span>
-                  <span class="count-num" id="count-pulpen">0</span>
-                </div>
-                <div class="count-tile">
-                  <span class="meta-text">Penghapus</span>
-                  <span class="count-num" id="count-penghapus">0</span>
-                </div>
-                <div class="count-tile">
-                  <span class="meta-text">Tipe-X</span>
-                  <span class="count-num" id="count-tipex">0</span>
-                </div>
-                <div class="count-tile">
-                  <span class="meta-text">Gunting</span>
-                  <span class="count-num" id="count-gunting">0</span>
-                </div>
-                <div class="count-tile">
-                  <span class="meta-text">Lakban</span>
-                  <span class="count-num" id="count-lakban">0</span>
-                </div>
-              </div>
+              <div class="counts-grid" id="countsGrid"></div>
             </div>
           </div>
         </div>
@@ -164,28 +156,7 @@
               <h2>Tahapan pemrosesan</h2>
               <span class="meta-text">Klik tahap untuk memperbesar</span>
             </div>
-            <div class="thumb-grid">
-              <button type="button" class="thumb-tile" data-stage="asli" data-title="1. Citra Asli">
-                <div class="thumb-box"><img id="thumb-asli" alt="Citra Asli"></div>
-                <span class="thumb-label">1. Citra Asli</span>
-              </button>
-              <button type="button" class="thumb-tile" data-stage="normalisasi" data-title="2. Normalisasi Pencahayaan">
-                <div class="thumb-box"><img id="thumb-normalisasi" alt="Normalisasi"></div>
-                <span class="thumb-label">2. Normalisasi</span>
-              </button>
-              <button type="button" class="thumb-tile" data-stage="segmentasi" data-title="3. Segmentasi Biner">
-                <div class="thumb-box"><img id="thumb-segmentasi" alt="Segmentasi"></div>
-                <span class="thumb-label">3. Segmentasi</span>
-              </button>
-              <button type="button" class="thumb-tile" data-stage="morfologi" data-title="4. Morfologi Biner">
-                <div class="thumb-box"><img id="thumb-morfologi" alt="Morfologi"></div>
-                <span class="thumb-label">4. Morfologi</span>
-              </button>
-              <button type="button" class="thumb-tile is-selected" data-stage="hasil" data-title="5. Hasil Deteksi Akhir">
-                <div class="thumb-box"><img id="thumb-hasil" alt="Hasil Akhir"></div>
-                <span class="thumb-label">5. Hasil Akhir</span>
-              </button>
-            </div>
+            <div class="thumb-grid" id="thumbGrid"></div>
           </div>
 
           <div class="bento-card table-card">
@@ -195,18 +166,7 @@
             </div>
             <div class="table-wrap">
               <table class="data-table">
-                <thead>
-                  <tr>
-                    <th>#</th>
-                    <th>Kelas</th>
-                    <th>Area</th>
-                    <th>Aspect Ratio</th>
-                    <th>Circularity</th>
-                    <th>Solidity</th>
-                    <th>Rectangularity</th>
-                    <th>Holes</th>
-                  </tr>
-                </thead>
+                <thead id="detectionsHead"></thead>
                 <tbody id="detectionsBody"></tbody>
               </table>
             </div>
@@ -220,9 +180,9 @@
           <div class="card-head">
             <div>
               <h2>Dataset uji mandiri</h2>
-              <span class="meta-text" id="evalSummaryText">10 citra uji siap dipilih atau dievaluasi</span>
+              <span class="meta-text" id="evalSummaryText">Siap dipilih atau dievaluasi</span>
             </div>
-            <button type="button" class="btn-maya btn-inline" id="btnRunEval">Uji semua 10 citra</button>
+            <button type="button" class="btn-maya btn-inline" id="btnRunEval">Uji semua citra</button>
           </div>
 
           <div class="list-skeleton is-hidden" id="evalSkeleton">
@@ -237,15 +197,15 @@
         </div>
       </section>
 
-      <!-- TAB 3: KALIBRASI -->
+      <!-- TAB 3: KALIBRASI / ATURAN -->
       <section class="tab-panel" id="tab-kalibrasi">
         <div class="cal-header-card bento-card">
           <div>
-            <h2>Profil kalibrasi fitur</h2>
-            <span class="meta-text">Rentang fitur dari 15 citra kalibrasi (3 sampel per kelas)</span>
+            <h2 id="calTitle">Profil kalibrasi fitur</h2>
+            <span class="meta-text" id="calSubtitle"></span>
           </div>
           <div class="maya-swatch">
-            <span>5 kelas ATK</span>
+            <span id="calBadge">5 kelas</span>
           </div>
         </div>
 

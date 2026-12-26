@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Presentasi Tugas Besar 2 - Pengolahan Citra Digital</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #f2f7fd;
+      --bg-card: #ffffff;
+      --bg-tile: #f4f8fe;
+      --border-soft: #e3edf9;
+      --maya-blue: #8bbcf8;
+      --maya-strong: #5596f0;
+      --maya-strong-hover: #3f82e4;
+      --maya-tint: #e8f2fe;
+      --ink-primary: #171d29;
+      --ink-secondary: #68758a;
+      --danger-bg: #feeceb;
+      --danger-ink: #c0281c;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scrollbar-gutter: stable; }
+
+    body {
+      font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #dce8f8;
+      color: var(--ink-primary);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 76px 20px 40px;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #b7cde8; border-radius: 999px; }
+
+    /* Floating Presentation Toolbar (hidden when printing to PDF) */
+    .deck-toolbar {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 999px;
+      padding: 8px 14px;
+      box-shadow: 0 8px 24px rgba(23, 29, 41, 0.08);
+    }
+
+    .toolbar-btn {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-tile);
+      color: var(--ink-primary);
+      padding: 7px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s ease;
+    }
+
+    .toolbar-btn:hover { background: var(--maya-tint); }
+
+    .toolbar-btn.is-primary {
+      background: var(--maya-strong);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .toolbar-btn.is-primary:hover { background: var(--maya-strong-hover); }
+
+    .slide-counter {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink-secondary);
+      padding: 0 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Slide Container (16:9 Ratio = 1280 x 720) */
+    .deck {
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      align-items: center;
+      width: 100%;
+    }
+
+    .slide {
+      width: 1280px;
+      height: 720px;
+      max-width: 100%;
+      background: var(--bg-page);
+      border-radius: 28px;
+      border: 1px solid var(--border-soft);
+      padding: 36px 42px 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    /* Single-slide presentation mode */
+    body.present-mode {
+      padding: 72px 16px 16px;
+      justify-content: center;
+    }
+    body.present-mode .slide { display: none; }
+    body.present-mode .slide.is-current { display: flex; }
+
+    /* Bento Cards */
+    .bento-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 24px;
+      padding: 22px 24px;
+    }
+
+    .bento-tile {
+      background: var(--bg-tile);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+
+    .maya-card {
+      background: var(--maya-blue);
+      color: #ffffff;
+      border-radius: 24px;
+      padding: 24px 28px;
+    }
+
+    /* Header & Footer inside Slide */
+    .slide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .slide-title {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink-primary);
+    }
+
+    .slide-tag {
+      background: var(--maya-tint);
+      color: var(--maya-strong);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 0;
+    }
+
+    .slide-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+      font-size: 12px;
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    /* Grids */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; flex: 1; min-height: 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+
+    h3 { font-size: 18px; font-weight: 700; margin-bottom: 10px; color: var(--ink-primary); }
+    p, li { font-size: 15px; line-height: 1.48; color: var(--ink-primary); }
+    .muted { color: var(--ink-secondary); font-size: 13px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+
+    /* Cover Slide */
+    .cover-grid {
+      display: grid;
+      grid-template-columns: 1.45fr 0.85fr;
+      gap: 20px;
+      flex: 1;
+    }
+
+    .cover-main {
+      background: var(--maya-blue);
+      color: #ffffff;
+      border-radius: 28px;
+      padding: 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .cover-main h1 {
+      font-size: 46px;
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      font-weight: 700;
+    }
+
+    .cover-sub {
+      font-size: 18px;
+      line-height: 1.5;
+      color: #f4f9ff;
+      max-width: 560px;
+    }
+
+    .cover-side {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .logo-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      text-align: center;
+    }
+
+    .logo-card img {
+      height: 120px;
+      width: auto;
+      object-fit: contain;
+    }
+
+    .team-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .team-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-tile);
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    th {
+      background: var(--bg-tile);
+      color: var(--ink-secondary);
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+
+    /* Images */
+    .img-box {
+      width: 100%;
+      background: var(--bg-tile);
+      border-radius: 16px;
+      border: 1px solid var(--border-soft);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .img-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .list-clean {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      list-style: none;
+    }
+
+    .list-clean li {
+      background: var(--bg-tile);
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 14px;
+    }
+
+    .list-clean strong {
+      display: block;
+      font-size: 14px;
+      margin-bottom: 2px;
+      color: var(--ink-primary);
+    }
+
+    .stat-pill {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      background: var(--bg-tile);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+
+    .stat-num {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .step-num {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--maya-blue);
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+
+    .exception-pill {
+      display: inline-block;
+      background: var(--danger-bg);
+      color: var(--danger-ink);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    /* Print / Save as PDF -> exact 16:9 slides */
+    @page {
+      size: 13.333in 7.5in;
+      margin: 0;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+        display: block;
+      }
+      .deck-toolbar { display: none !important; }
+      .deck { gap: 0; display: block; }
+      .slide,
+      body.present-mode .slide {
+        display: flex !important;
+        width: 13.333in;
+        height: 7.5in;
+        border-radius: 0;
+        border: none;
+        page-break-after: always;
+        break-after: page;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .slide:last-child {
+        page-break-after: auto;
+        break-after: auto;
+      }
+    }
+  </style>
+</head>
+<body class="present-mode">
+  <div class="deck-toolbar">
+    <button type="button" class="toolbar-btn" id="btnPrev">Sebelumnya</button>
+    <span class="slide-counter" id="slideCounter">01 / 10</span>
+    <button type="button" class="toolbar-btn" id="btnNext">Berikutnya</button>
+    <button type="button" class="toolbar-btn" id="btnToggleMode">Lihat semua</button>
+    <button type="button" class="toolbar-btn is-primary" id="btnPrintPdf">Download PDF</button>
+    <a class="toolbar-btn" href="Presentasi_MayaBlue.pptx" download>Download PPTX</a>
+  </div>
+
+  <div class="deck" id="deck">
+
+    <!-- SLIDE 1: COVER -->
+    <section class="slide is-current">
+      <div class="cover-grid">
+        <div class="cover-main">
+          <div>
+            <h1>Deteksi Bentuk &amp; Objek Dunia Nyata</h1>
+            <p class="cover-sub" style="margin-top: 18px;">
+              Tugas Besar 2 Pengolahan Citra Digital (Tahap 1 &amp; Tahap 2) menggunakan pendekatan pengolahan citra klasik tanpa Machine Learning.
+            </p>
+          </div>
+          <div style="display:flex; gap:12px;">
+            <div style="background:rgba(255,255,255,0.22); border-radius:14px; padding:12px 18px;">
+              <div style="font-size:22px; font-weight:700;">100%</div>
+              <div style="font-size:12px;">Tahap 1 (48/48 objek)</div>
+            </div>
+            <div style="background:rgba(255,255,255,0.22); border-radius:14px; padding:12px 18px;">
+              <div style="font-size:22px; font-weight:700;">100%</div>
+              <div style="font-size:12px;">Tahap 2 (33/33 objek)</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="cover-side">
+          <div class="bento-card logo-card">
+            <img src="logo_telkom.png" alt="Logo Universitas Telkom">
+            <div>
+              <div style="font-weight:700; font-size:16px;">UNIVERSITAS TELKOM</div>
+              <div class="muted">Semester 3 · 2026</div>
+            </div>
+          </div>
+
+          <div class="bento-card">
+            <h3>Anggota Kelompok</h3>
+            <div class="team-list">
+              <div class="team-item"><span>Achmad Dani Saputra</span><span class="mono muted">103012580004</span></div>
+              <div class="team-item"><span>Fauzan Ramadhana Sadikin</span><span class="mono muted">103012580025</span></div>
+              <div class="team-item"><span>Balbino Pedro Baptista</span><span class="mono muted">103012350551</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: RUANG LINGKUP -->
+    <section class="slide">
+      <div class="slide-header">
+        <div class="slide-title">Evolusi Tahap 1 ke Tahap 2</div>
+        <span class="slide-tag">Ruang Lingkup</span>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="bento-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <h3>Tahap 1: Citra Sintetik Biner</h3>
+              <ul class="list-clean">
+                <li><strong>Input</strong>Citra biner hitam-putih (background 0, objek 255) format PNG, JPG, BMP.</li>
+                <li><strong>5 Kelas Bentuk</strong>Lingkaran, segitiga, kotak, bintang, dan segienam.</li>
+                <li><strong>Metode Klasik</strong>Ekstraksi kontur RETR_EXTERNAL dan aturan deskriptor geometri.</li>
+                <li><strong>Hasil Pengujian</strong>6/6 citra uji mandiri tepat (48/48 objek = 100%).</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="bento-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <h3>Tahap 2: Citra Dunia Nyata (ATK)</h3>
+              <ul class="list-clean">
+                <li><strong>Input</strong>25 foto asli kamera ponsel di atas kertas HVS putih dengan pencahayaan alami.</li>
+                <li><strong>5 Kelas ATK</strong>Pulpen, penghapus, tipex, gunting, dan lakban hitam.</li>
+                <li><strong>Metode Klasik</strong>Normalisasi pencahayaan, Otsu + HSV, morfologi 5x5, dan topologi lubang (RETR_CCOMP).</li>
+                <li><strong>Hasil Pengujian</strong>10/10 citra testing tepat (33/33 objek = 100%).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Tugas Besar 2 · Pengolahan Citra Digital</span>
+        <span>02 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: TAHAP 1 METODE -->
+    <section class="slide">
+      <div class="slide-header">
+        <div class="slide-title">Metode Ekstraksi &amp; Klasifikasi Tahap 1</div>
+        <span class="slide-tag">Tahap 1</span>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="bento-card">
+            <h3>Deskriptor Geometri (shape_detector.py)</h3>
+            <ul class="list-clean">
+              <li><strong>Aproksimasi Poligon (2 Tingkat)</strong>Douglas-Peucker pada 0.02P (coarse) dan 0.012P (fine) agar tahan rasterisasi.</li>
+              <li><strong>Kebulatan &amp; Soliditas</strong>Circularity = 4piA / P^2 dan Solidity = Area / ConvexHullArea + convexityDefects.</li>
+              <li><strong>Invarian Rotasi</strong>minAreaRect untuk Aspect Ratio dan Rectangularity pada objek miring.</li>
+              <li><strong>Rasio Pengisian Enclosing</strong>Perbandingan luas objek terhadap minEnclosingCircle dan minEnclosingTriangle.</li>
+            </ul>
+          </div>
+
+          <div class="bento-card">
+            <h3>Urutan Aturan Klasifikasi</h3>
+            <ul class="list-clean">
+              <li><strong>1. Bintang</strong>Solidity &lt; 0.82 (atau >= 4 lekukan konveks signifikan dengan Solidity &lt; 0.95).</li>
+              <li><strong>2. Segitiga</strong>Jumlah sudut = 3, atau rasio segitiga >= 0.88 dengan Rectangularity &lt; 0.72.</li>
+              <li><strong>3. Kotak</strong>Jumlah sudut = 4 dengan Rectangularity >= 0.78.</li>
+              <li><strong>4. Segienam</strong>Jumlah sudut = 6 (dicek sebelum lingkaran karena circularity segienam ~0.90).</li>
+              <li><strong>5. Lingkaran</strong>Circularity >= 0.80, circle_fill >= 0.87, AR &lt;= 1.25, v_fine >= 7.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Tugas Besar 2 · Pengolahan Citra Digital</span>
+        <span>03 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 4: TAHAP 1 EVALUASI -->
+    <section class="slide">
+      <div class="slide-header">
+        <div class="slide-title">Hasil Uji Dataset Sintetik Tahap 1</div>
+        <span class="slide-tag">Tahap 1 · 48/48 Objek</span>
+      </div>
+      <div class="slide-body">
+        <div class="bento-card" style="padding:14px 18px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Berkas Uji</th>
+                <th>Output Standar Terminal</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">uji_1_kombinasi_dasar.png</td><td class="mono">lingkaran=1; segitiga=3; kotak=2; bintang=1; segienam=0</td><td>PASS</td></tr>
+              <tr><td class="mono">uji_2_lengkap_rotasi.png</td><td class="mono">lingkaran=2; segitiga=1; kotak=2; bintang=2; segienam=2</td><td>PASS</td></tr>
+              <tr><td class="mono">uji_3_segienam_vs_lingkaran.png</td><td class="mono">lingkaran=3; segitiga=0; kotak=0; bintang=0; segienam=3</td><td>PASS</td></tr>
+              <tr><td class="mono">uji_4_format_bmp.bmp</td><td class="mono">lingkaran=1; segitiga=2; kotak=2; bintang=2; segienam=1</td><td>PASS</td></tr>
+              <tr><td class="mono">uji_5_kompresi_jpg.jpg</td><td class="mono">lingkaran=2; segitiga=1; kotak=1; bintang=1; segienam=1</td><td>PASS</td></tr>
+              <tr><td class="mono">uji_6_padat_12_objek.png</td><td class="mono">lingkaran=2; segitiga=3; kotak=2; bintang=2; segienam=3</td><td>PASS</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid-2" style="flex:1;">
+          <div class="bento-card" style="padding:12px; display:flex; flex-direction:column; gap:6px;">
+            <div class="img-box" style="height:195px;"><img src="outputs/uji_2_lengkap_rotasi_hasil.png" alt="uji_2"></div>
+            <span class="muted">Output overlay uji_2_lengkap_rotasi.png (rotasi bebas, 9 objek)</span>
+          </div>
+          <div class="bento-card" style="padding:12px; display:flex; flex-direction:column; gap:6px;">
+            <div class="img-box" style="height:195px;"><img src="outputs/uji_6_padat_12_objek_hasil.png" alt="uji_6"></div>
+            <span class="muted">Output overlay uji_6_padat_12_objek.png (kombinasi padat, 12 objek)</span>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Tugas Besar 2 · Pengolahan Citra Digital</span>
+        <span>04 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: TAHAP 2 DOMAIN & DATASET -->
+    <section class="slide">
+      <div class="slide-header">
+        <div class="slide-title">Domain Alat Tulis Kantor &amp; 5 Kelas Objek</div>
+        <span class="slide-tag">Tahap 2 · 25 Foto Asli</span>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="stat-pill"><span class="muted">Foto Kalibrasi</span><span class="stat-num">15 citra</span><span class="muted">3 foto per kelas objek</span></div>
+          <div class="stat-pill"><span class="muted">Foto Testing</span><span class="stat-num">10 citra</span><span class="muted">Kombinasi 2 hingga 5 objek (33 objek)</span></div>
+          <div class="stat-pill"><span class="muted">Kondisi Pengambilan</span><span class="stat-num">Variatif</span><span class="muted">Rotasi bebas, jarak dekat-jauh, redup &amp; bayangan</span></div>
+        </div>
+
+        <div class="grid-5" style="flex:1;">
+          <div class="bento-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div><h3>Pulpen</h3><p class="muted">Silinder sangat ramping memanjang, tanpa lubang.</p></div>
+            <div class="bento-tile mono">AR 9.8-16.3<br>Holes: 0</div>
+          </div>
+          <div class="bento-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div><h3>Penghapus</h3><p class="muted">Balok persegi panjang padat, mengisi bounding box.</p></div>
+            <div class="bento-tile mono">Rect 0.88-0.93<br>Sol 0.97-0.98</div>
+          </div>
+          <div class="bento-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div><h3>Tipe-X</h3><p class="muted">Kapsul oval padat berujung tumpul, tanpa lubang.</p></div>
+            <div class="bento-tile mono">AR 1.56-2.02<br>Rect 0.68-0.69</div>
+          </div>
+          <div class="bento-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div><h3>Gunting</h3><p class="muted">Objek non-konveks dengan 2 lubang pegangan.</p></div>
+            <div class="bento-tile mono">Holes: 2<br>Sol 0.42-0.53</div>
+          </div>
+          <div class="bento-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div><h3>Lakban</h3><p class="muted">Cincin bulat simetris dengan 1 lubang besar tengah.</p></div>
+            <div class="bento-tile mono">Holes: 1<br>Circ 0.82-0.84</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Tugas Besar 2 · Pengolahan Citra Digital</span>
+        <span>05 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: TAHAP 2 PIPELINE -->
+    <section class="slide">
+      <div class="slide-header">
+        <div class="slide-title">Arsitektur Pipeline Pengolahan Citra</div>
+        <span class="slide-tag">Tahap 2 · pipeline.py</span>
+      </div>
+      <div class="slide-body">
+        <div class="grid-4" style="flex:1;">
+          <div class="bento-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <span class="step-num">1</span>
+              <h3>Normalisasi Pencahayaan</h3>
+              <p>Resize sisi maks 1000 px, konversi grayscale, lalu bagi dengan estimasi latar Gaussian blur skala besar (<span class="mono">cv2.divide</span>).</p>
+            </div>
+            <div class="bento-tile muted">Meredam pencahayaan tidak merata dan bayangan tipis.</div>
+          </div>
+
+          <div class="bento-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <span class="step-num">2</span>
+              <h3>Segmentasi Otsu + HSV</h3>
+              <p>Menggabungkan hasil <span class="mono">THRESH_BINARY_INV + OTSU</span> dengan kanal saturasi HSV (<span class="mono">S &gt; 45</span>).</p>
+            </div>
+            <div class="bento-tile muted">Objek gelap dan objek berwarna terang tetap tersegmentasi utuh.</div>
+          </div>
+
+          <div class="bento-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <span class="step-num">3</span>
+              <h3>Morfologi Biner</h3>
+              <p>Operasi Closing 2x dan Opening 1x dengan kernel elips <span class="mono">5 x 5</span>.</p>
+            </div>
+            <div class="bento-tile muted">Menutup celah pantulan kilap sambil menjaga lubang gunting dan lakban.</div>
+          </div>
+
+          <div class="bento-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <span class="step-num">4</span>
+              <h3>Ekstraksi &amp; Klasifikasi</h3>
+              <p>Kontur diekstrak memakai <span class="mono">RETR_CCOMP</span> untuk menghitung lubang (Euler Number) dan fitur geometri.</p>
+            </div>
+            <div class="bento-tile muted">Klasifikasi rule-based terkalibrasi tanpa ML/DL.</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Tugas Besar 2 · Pengolahan Citra Digital</span>
+        <span>06 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: VISUALISASI PIPELINE -->
+    <section class="slide">
+      <div class="slide-header">
+        <div class="slide-title">Visualisasi Bertahap pada Sampel test_09.jpg</div>
+        <span class="slide-tag">Tahap 2 · 5 Tahap</span>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3" style="flex:1;">
+          <div class="bento-card" style="padding:12px; display:flex; flex-direction:column; gap:6px;">
+            <div class="img-box" style="height:210px;"><img src="tahap2/outputs/pipeline_test_09/test_09_1_asli.png" alt="Asli"></div>
+            <span style="font-weight:600; font-size:13px;">1. Citra Asli (test_09.jpg)</span>
+          </div>
+          <div class="bento-card" style="padding:12px; display:flex; flex-direction:column; gap:6px;">
+            <div class="img-box" style="height:210px;"><img src="tahap2/outputs/pipeline_test_09/test_09_2_normalisasi.png" alt="Normalisasi"></div>
+            <span style="font-weight:600; font-size:13px;">2. Normalisasi Pencahayaan</span>
+          </div>
+          <div class="bento-card" style="padding:12px; display:flex; flex-direction:column; gap:6px;">
+            <div class="img-box" style="height:210px;"><img src="tahap2/outputs/pipeline_test_09/test_09_3_segmentasi.png" alt="Segmentasi"></div>
+            <span style="font-weight:600; font-size:13px;">3. Segmentasi (Otsu + HSV)</span>
+          </div>
+        </div>
+
+        <div class="grid-2" style="flex:1;">
+          <div class="bento-card" style="padding:12px; display:flex; flex-direction:column; gap:6px;">
+            <div class="img-box" style="height:210px;"><img src="tahap2/outputs/pipeline_test_09/test_09_4_morfologi.png" alt="Morfologi"></div>
+            <span style="font-weight:600; font-size:13px;">4. Morfologi Biner (Kernel 5x5)</span>
+          </div>
+          <div class="bento-card" style="padding:12px; display:flex; flex-direction:column; gap:6px;">
+            <div class="img-box" style="height:210px;"><img src="tahap2/outputs/pipeline_test_09/test_09_5_hasil_akhir.png" alt="Hasil Akhir"></div>
+            <span style="font-weight:600; font-size:13px;">5. Hasil Deteksi Akhir (5/5 Kelas Tepat)</span>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Tugas Besar 2 · Pengolahan Citra Digital</span>
+        <span>07 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 8: KALIBRASI FITUR -->
+    <section class="slide">
+      <div class="slide-header">
+        <div class="slide-title">Profil Kalibrasi Fitur (15 Foto Asli)</div>
+        <span class="slide-tag">Tahap 2 · calibration_profile.json</span>
+      </div>
+      <div class="slide-body">
+        <div class="bento-card" style="flex:1; display:flex; flex-direction:column; justify-content:space-between;">
+          <table>
+            <thead>
+              <tr>
+                <th>Kelas</th>
+                <th>Aspect Ratio</th>
+                <th>Circularity</th>
+                <th>Solidity</th>
+                <th>Rectangularity</th>
+                <th>Holes</th>
+                <th>Aturan Klasifikasi (Rule-Based)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Gunting</strong></td>
+                <td class="mono">2.21 - 2.37</td>
+                <td class="mono">0.15 - 0.23</td>
+                <td class="mono">0.42 - 0.53</td>
+                <td class="mono">0.31 - 0.40</td>
+                <td class="mono">2</td>
+                <td class="mono">Holes &gt;= 2, AR &gt;= 1.5, Sol &lt; 0.75</td>
+              </tr>
+              <tr>
+                <td><strong>Lakban</strong></td>
+                <td class="mono">1.21 - 1.23</td>
+                <td class="mono">0.82 - 0.84</td>
+                <td class="mono">0.49 - 0.52</td>
+                <td class="mono">0.78 - 0.79</td>
+                <td class="mono">1</td>
+                <td class="mono">Holes = 1, Circ &gt;= 0.60, AR &lt;= 1.50</td>
+              </tr>
+              <tr>
+                <td><strong>Pulpen</strong></td>
+                <td class="mono">9.82 - 16.32</td>
+                <td class="mono">0.14 - 0.23</td>
+                <td class="mono">0.89 - 0.94</td>
+                <td class="mono">0.77 - 0.84</td>
+                <td class="mono">0</td>
+                <td class="mono">AR &gt;= 7.0, Ecc &gt;= 0.96</td>
+              </tr>
+              <tr>
+                <td><strong>Penghapus</strong></td>
+                <td class="mono">2.22 - 5.11</td>
+                <td class="mono">0.42 - 0.64</td>
+                <td class="mono">0.97 - 0.98</td>
+                <td class="mono">0.88 - 0.93</td>
+                <td class="mono">0</td>
+                <td class="mono">Holes = 0, Rect &gt;= 0.80, Sol &gt;= 0.93</td>
+              </tr>
+              <tr>
+                <td><strong>Tipe-X</strong></td>
+                <td class="mono">1.56 - 2.02</td>
+                <td class="mono">0.62 - 0.67</td>
+                <td class="mono">0.95 - 0.96</td>
+                <td class="mono">0.68 - 0.69</td>
+                <td class="mono">0</td>
+                <td class="mono">Holes = 0, AR &lt; 3.5, Rect &lt; 0.80</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="bento-tile" style="margin-top:16px;">
+            <strong>Mengapa 100% terpisah tanpa tumpang tindih?</strong>
+            <span class="muted">Topologi lubang memisahkan gunting (2) dan lakban (1) dari 3 objek padat (0). Selanjutnya Aspect Ratio memisahkan pulpen (&gt;= 9.8), dan Rectangularity memisahkan penghapus (&gt;= 0.88) dari tipex (&lt;= 0.69).</span>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Tugas Besar 2 · Pengolahan Citra Digital</span>
+        <span>08 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: EVALUASI TESTING -->
+    <section class="slide">
+      <div class="slide-header">
+        <div class="slide-title">Evaluasi 10 Citra Testing Dunia Nyata</div>
+        <span class="slide-tag">Tahap 2 · 33/33 Objek (100%)</span>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="bento-card" style="padding:12px; display:flex; flex-direction:column; gap:6px;">
+            <div class="img-box" style="height:175px;"><img src="tahap2/outputs/testing/test_04_hasil.png" alt="test_04"></div>
+            <span style="font-weight:600; font-size:13px;">test_04.jpg (Bayangan tipis · 3/3)</span>
+          </div>
+          <div class="bento-card" style="padding:12px; display:flex; flex-direction:column; gap:6px;">
+            <div class="img-box" style="height:175px;"><img src="tahap2/outputs/testing/test_06_hasil.png" alt="test_06"></div>
+            <span style="font-weight:600; font-size:13px;">test_06.jpg (Cahaya agak redup · 3/3)</span>
+          </div>
+          <div class="bento-card" style="padding:12px; display:flex; flex-direction:column; gap:6px;">
+            <div class="img-box" style="height:175px;"><img src="tahap2/outputs/testing/test_10_hasil.png" alt="test_10"></div>
+            <span style="font-weight:600; font-size:13px;">test_10.jpg (5 objek rotasi acak · 5/5)</span>
+          </div>
+        </div>
+
+        <div class="bento-card" style="padding:12px 16px; flex:1;">
+          <table style="font-size:12px;">
+            <thead>
+              <tr>
+                <th>Citra</th><th>Output Deteksi</th><th>Citra</th><th>Output Deteksi</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">test_01</td><td class="mono">pulpen=1; penghapus=1 (PASS)</td><td class="mono">test_06</td><td class="mono">pulpen=1; tipex=1; gunting=1 (PASS)</td></tr>
+              <tr><td class="mono">test_02</td><td class="mono">tipex=1; lakban=1 (PASS)</td><td class="mono">test_07</td><td class="mono">pulpen=1; penghapus=1; tipex=1; lakban=1 (PASS)</td></tr>
+              <tr><td class="mono">test_03</td><td class="mono">pulpen=1; gunting=1 (PASS)</td><td class="mono">test_08</td><td class="mono">penghapus=1; tipex=1; gunting=1; lakban=1 (PASS)</td></tr>
+              <tr><td class="mono">test_04</td><td class="mono">penghapus=1; tipex=1; lakban=1 (PASS)</td><td class="mono">test_09</td><td class="mono">pulpen=1; penghapus=1; tipex=1; gunting=1; lakban=1 (PASS)</td></tr>
+              <tr><td class="mono">test_05</td><td class="mono">penghapus=1; gunting=1; lakban=1 (PASS)</td><td class="mono">test_10</td><td class="mono">pulpen=1; penghapus=1; tipex=1; gunting=1; lakban=1 (PASS)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Tugas Besar 2 · Pengolahan Citra Digital</span>
+        <span>09 / 10</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: ANALISIS KEGAGALAN & DEMO LIVE -->
+    <section class="slide">
+      <div class="slide-header">
+        <div class="slide-title">Analisis Kegagalan &amp; Demo Web Interaktif</div>
+        <span class="slide-tag">Eksperimen &amp; Demo</span>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="bento-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <h3>Eksperimen Ukuran Kernel Morfologi (test_09.jpg)</h3>
+              <table style="margin-bottom:14px;">
+                <thead>
+                  <tr><th>Kernel</th><th>Objek</th><th>Hasil Deteksi</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td class="mono">5 x 5</td><td>5/5</td><td>Optimal, lubang gunting &amp; lakban terjaga</td></tr>
+                  <tr><td class="mono">15 x 15</td><td><span class="exception-pill">6 (Salah)</span></td><td>Muncul 1 kontur semu tipex</td></tr>
+                  <tr><td class="mono">25 x 25</td><td><span class="exception-pill">Salah</span></td><td>Lubang gunting &amp; lakban tertutup (jadi tipex)</td></tr>
+                </tbody>
+              </table>
+              <ul class="list-clean">
+                <li><strong>Bayangan Pekat</strong>Bayangan tangan menempel dapat menyatu dengan objek saat Otsu thresholding.</li>
+                <li><strong>Kilap Logam &amp; Transparan</strong>Pantulan lampu terang dapat memutus kontur bilah gunting.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="maya-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+            <div>
+              <h3 style="color:#ffffff; font-size:24px;">Demo Live: ATK Detector Web</h3>
+              <p style="color:#f2f8ff; margin-top:8px;">
+                Antarmuka web lokal (Flask) untuk menguji deteksi secara langsung di depan dosen tanpa harus mengetik perintah terminal.
+              </p>
+              <div style="margin-top:20px; display:flex; flex-direction:column; gap:10px;">
+                <div style="background:rgba(255,255,255,0.2); border-radius:14px; padding:12px 16px;">
+                  <strong>1. Pilih Dataset Uji atau Upload Foto Baru</strong>
+                  <div style="font-size:13px; color:#f2f8ff;">Pratinjau citra input muncul sebelum deteksi dijalankan.</div>
+                </div>
+                <div style="background:rgba(255,255,255,0.2); border-radius:14px; padding:12px 16px;">
+                  <strong>2. Ubah Parameter Kernel (5x5 / 15x15 / 25x25)</strong>
+                  <div style="font-size:13px; color:#f2f8ff;">Bandingkan efek morfologi pada 5 tahap pipeline secara langsung.</div>
+                </div>
+                <div style="background:rgba(255,255,255,0.2); border-radius:14px; padding:12px 16px;">
+                  <strong>3. Evaluasi Batch 10 Citra &amp; Profil Kalibrasi</strong>
+                  <div style="font-size:13px; color:#f2f8ff;">Jalankan: <span class="mono">python tahap2/web_app.py</span> (127.0.0.1:5000)</div>
+                </div>
+              </div>
+            </div>
+            <div style="font-size:14px; font-weight:700;">Terima Kasih · Sesi Demo &amp; Tanya Jawab</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Tugas Besar 2 · Pengolahan Citra Digital</span>
+        <span>10 / 10</span>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    let currentIndex = 0;
+
+    function updateSlide(idx) {
+      currentIndex = Math.max(0, Math.min(slides.length - 1, idx));
+      slides.forEach((s, i) => s.classList.toggle("is-current", i === currentIndex));
+      document.getElementById("slideCounter").textContent =
+        `${String(currentIndex + 1).padStart(2, "0")} / ${String(slides.length).padStart(2, "0")}`;
+    }
+
+    document.getElementById("btnPrev").addEventListener("click", () => updateSlide(currentIndex - 1));
+    document.getElementById("btnNext").addEventListener("click", () => updateSlide(currentIndex + 1));
+
+    document.getElementById("btnToggleMode").addEventListener("click", (e) => {
+      const isPresent = document.body.classList.toggle("present-mode");
+      e.target.textContent = isPresent ? "Lihat semua" : "Mode slide";
+    });
+
+    document.getElementById("btnPrintPdf").addEventListener("click", () => {
+      window.print();
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (!document.body.classList.contains("present-mode")) return;
+      if (e.key === "ArrowRight" || e.key === "PageDown" || e.key === " ") {
+        e.preventDefault();
+        updateSlide(currentIndex + 1);
+      } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+        e.preventDefault();
+        updateSlide(currentIndex - 1);
+      }
+    });
+  </script>
+</body>
+</html>
